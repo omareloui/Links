@@ -1,0 +1,91 @@
+package templates
+
+import (
+	"fmt"
+	"github.com/omareloui/links/internal/store"
+)
+
+// Drawer is the empty container the visit details are loaded into.
+templ Drawer() {
+	<dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
+		<div class="drawer__panel">
+			<button type="button" class="drawer__close" aria-label="Close" data-close-modal>
+				@IconX()
+			</button>
+			<div id="drawer-body" class="drawer__body"></div>
+		</div>
+	</dialog>
+}
+
+templ VisitDetails(l store.Link, st VisitStats, visits []store.Visit) {
+	<header class="visits__header">
+		<h2 id="drawer-title" class="visits__slug">
+			<span>/{ l.Slug }</span>
+			if l.IsPrivate {
+				<span class="visits__private">
+					@IconPrivate()
+					private
+				</span>
+			}
+		</h2>
+		<a class="visits__url" href={ templ.SafeURL(l.URL) } target="_blank" rel="noopener noreferrer">{ l.URL }</a>
+		<p class="visits__meta">Created <time datetime={ isoTime(l.CreatedAt) }>{ displayTime(l.CreatedAt) }</time></p>
+	</header>
+	<dl class="visits__stats">
+		<div class="stat">
+			<dt>Clicks</dt>
+			<dd>{ fmt.Sprint(st.Total) }</dd>
+		</div>
+		<div class="stat">
+			<dt>Unique IPs</dt>
+			<dd>{ fmt.Sprint(st.UniqueIPs) }</dd>
+		</div>
+		<div class="stat">
+			<dt>Last click</dt>
+			<dd class="stat__small">
+				if st.Total > 0 {
+					<time datetime={ isoTime(st.Last) } data-relative>{ displayTime(st.Last) }</time>
+				} else {
+					never
+				}
+			</dd>
+		</div>
+	</dl>
+	if st.Total == 0 {
+		<p class="visits__empty">No clicks yet.</p>
+	} else {
+		<section class="visits__section">
+			<h3>Sources</h3>
+			<ul class="sources">
+				for _, s := range st.Sources {
+					<li class="sources__row">
+						<span class="sources__name">{ sourceLabel(s.Source) }</span>
+						<span class="sources__bar"><span style={ barWidth(s.Percent) }></span></span>
+						<span class="sources__count">{ fmt.Sprint(s.Count) }</span>
+					</li>
+				}
+			</ul>
+		</section>
+		<section class="visits__section">
+			<h3>Clicks</h3>
+			<ol class="visit-list">
+				for _, v := range visits {
+					<li class="visit">
+						<div class="visit__top">
+							<time datetime={ isoTime(v.At) }>{ displayTime(v.At) }</time>
+							<span class={ "visit__source", templ.KV("visit__source--direct", v.Source == "") }>{ sourceLabel(v.Source) }</span>
+						</div>
+						<div class="visit__bottom">
+							<code class="visit__ip">{ v.IP }</code>
+							if v.Location != nil {
+								<a class="visit__loc" href={ templ.SafeURL(mapURL(v.Location)) } target="_blank" rel="noopener noreferrer" title="Open in OpenStreetMap">{ coords(v.Location) }</a>
+							} else {
+								<span class="visit__loc visit__loc--unknown">unknown location</span>
+							}
+						</div>
+					</li>
+				}
+			</ol>
+		</section>
+	}
+}

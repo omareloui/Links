@@ -1,63 +1,36 @@
-# Nuxt 3 Minimal Starter
+# links
 
-Look at the [Nuxt 3 documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Personal URL shortener behind links.omareloui.com. It is a single Go binary: [templ](https://templ.guide) components, [htmx](https://htmx.org) for interactivity, and SQLite for storage. Static assets are embedded in the binary.
+
+## Requirements
+
+- Go 1.23+
+- `templ` CLI v0.3.1020 (`go install github.com/a-h/templ/cmd/templ@v0.3.1020`)
+- Only for CSS edits: Node (`make css` runs `npx sass`)
 
 ## Setup
 
-Make sure to install the dependencies:
-
 ```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
+cp .env.example .env   # fill in HASHED_KEY and JWT_SECRET
+make dev               # http://localhost:3000 (live reload proxy on :7331)
 ```
 
-## Development Server
+`HASHED_KEY` is the bcrypt hash of the admin key. Hashes created by the old Node version still work.
 
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm run dev
-
-# yarn
-yarn dev
-```
-
-## Production
-
-Build the application for production:
+## Commands
 
 ```bash
-# npm
-npm run build
-
-# pnpm
-pnpm run build
-
-# yarn
-yarn build
+make generate   # templ generate
+make build      # bin/links (static, CGO disabled)
+make run        # build and run with .env
+make test       # go test ./...
+make css        # web/styles/*.scss -> web/static/css/app.css
+docker build -t links .   # data volume at /data
 ```
 
-Locally preview production build:
+## Migrating from MongoDB
 
 ```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm run preview
-
-# yarn
-yarn preview
+mongoexport --uri "$DB_URI" --collection links --jsonArray -o links.json
+DB_PATH=./data/links.db go run ./cmd/import-mongo links.json
 ```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.

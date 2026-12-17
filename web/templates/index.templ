@@ -1,0 +1,340 @@
+package templates
+
+import (
+	"fmt"
+	"github.com/omareloui/links/internal/store"
+)
+
+templ IndexPage(authed bool, links []store.Link) {
+	@Layout("omareloui links") {
+		<main class="container index" data-authed?={ authed }>
+			@Header(authed)
+			<input
+				id="search"
+				class="search"
+				type="search"
+				name="q"
+				placeholder="Type / to search, ? for shortcuts"
+				autocomplete="off"
+				aria-label="Search links"
+				hx-get="/links"
+				hx-trigger="input changed delay:150ms, search"
+				hx-target="#links"
+				hx-swap="outerHTML"
+			/>
+			@LinksList(authed, links)
+			if authed {
+				<button class="floating-button" type="button" aria-label="Create link" data-open-modal="create-link">
+					<span class="floating-button__content">
+						@IconCreateLink()
+					</span>
+				</button>
+			}
+		</main>
+		if authed {
+			@Modal("create-link", "Create a new link") {
+				@CreateLinkForm(CreateLinkValues{}, "")
+			}
+			@Drawer()
+		} else {
+			@Modal("sign", "Sign in") {
+				@SignForm("")
+			}
+		}
+		@Modal("shortcuts", "Keyboard shortcuts") {
+			@Shortcuts(authed)
+		}
+		if authed {
+			@UndoToast()
+		}
+		<div id="toaster" class="toaster" aria-live="polite"></div>
+	}
+}
+
+templ Header(authed bool) {
+	<header class="header">
+		<div class="header__brand">
+			@Logo("var(--text)")
+			<h1><a href="/">omareloui links</a></h1>
+		</div>
+		<div>
+			if authed {
+				<button type="button" class="btn" hx-post="/auth/signout">Signout</button>
+			} else {
+				<button type="button" class="btn" data-open-modal="sign">Sign in</button>
+			}
+		</div>
+	</header>
+}
+
+// LinksList renders the list container; it is swapped as a whole on search, create and delete.
+templ LinksList(authed bool, links []store.Link) {
+	<div id="links" class="list">
+		@linkRows(authed, links)
+	</div>
+}
+
+// LinksListOOB is LinksList marked for an htmx out-of-band swap.
+templ LinksListOOB(authed bool, links []store.Link) {
+	<div id="links" class="list" hx-swap-oob="true">
+		@linkRows(authed, links)
+	</div>
+}
+
+templ linkRows(authed bool, links []store.Link) {
+	for _, l := range links {
+		@LinkRow(authed, l)
+	}
+	if len(links) == 0 {
+		<p class="list__empty">No links found.</p>
+	}
+}
+
+// drawerAttrs load a link's visit details into the drawer (only rendered when signed in).
+func drawerAttrs(l store.Link) templ.Attributes {
+	return templ.Attributes{
+		"hx-get":    fmt.Sprintf("/links/%d/visits", l.ID),
+		"hx-target": "#drawer-body",
+		"hx-swap":   "innerHTML",
+	}
+}
+
+func shortPath(l store.Link) string {
+	return "/" + l.Slug + "?s=links"
+}
+
+templ LinkRow(authed bool, l store.Link) {
+	<div
+		class={ "link", templ.KV("link--full", authed) }
+		tabindex="0"
+		data-list-row
+		if authed {
+			data-id={ fmt.Sprint(l.ID) }
+		}
+		data-label={ "/" + l.Slug }
+		aria-label={ "/" + l.Slug + " → " + l.URL }
+	>
+		<div class="link__left">
+			if authed {
+				<button
+					type="button"
+					class="link__counter"
+					title="View clicks"
+					aria-label={ fmt.Sprintf("%d clicks, view details", l.Clicks) }
+					data-open-drawer
+					{ drawerAttrs(l)... }
+				>{ fmt.Sprint(l.Clicks) }</button>
+			}
+			<div class="text-details">
+				if authed && l.IsPrivate {
+					<div class="text-details__private">
+						@IconPrivate()
+					</div>
+				}
+				<a href={ templ.SafeURL(shortPath(l)) } class="text-details__slug">/{ l.Slug }</a>
+				<span class="text-details__url" title={ l.URL }>{ l.URL }</span>
+			</div>
+		</div>
+		<div class="link__right">
+			<button type="button" class="action-btn" data-copy={ shortPath(l) } aria-label="Copy">
+				@IconCopy()
+				<span class="action-btn__tip">Copy</span>
+			</button>
+			if authed {
+				<button type="button" class="action-btn" aria-label="Details" data-open-drawer data-details { drawerAttrs(l)... }>
+					@IconStats()
+					<span class="action-btn__tip">Details</span>
+				</button>
+				<button type="button" class="action-btn" aria-label="Delete" data-delete>
+					@IconDelete()
+					<span class="action-btn__tip">Delete</span>
+				</button>
+			}
+		</div>
+	</div>
+}
+
+templ Modal(name, title string) {
+	<dialog class="modal" id={ "modal-" + name } data-modal={ name }>
+		<div class="modal__content">
+			<button type="button" class="modal__close" aria-label="Close" data-close-modal>
+				@IconX()
+			</button>
+			<h3 class="modal__title"><span>{ title }</span></h3>
+			{ children... }
+		</div>
+	</dialog>
+}
+
+templ ErrorMessage(msg string) {
+	if msg != "" {
+		<div class="error-message" role="alert">{ msg }</div>
+	}
+}
+
+templ SignForm(errMsg string) {
+	<form class="form" hx-post="/auth/sign" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+		<div class="form-field">
+			<label for="key">Key</label>
+			<div class="form-field__wrapper">
+				<input id="key" name="key" type="password" placeholder="Enter the key" required autofocus/>
+				<span class="form-field__required"></span>
+			</div>
+		</div>
+		@ErrorMessage(errMsg)
+		<button type="submit" class="btn btn--gradient btn--block">Sign</button>
+	</form>
+}
+
+type CreateLinkValues struct {
+	URL       string
+	Slug      string
+	IsPrivate bool
+}
+
+templ CreateLinkForm(v CreateLinkValues, errMsg string) {
+	<form
+		class="form form--create"
+		hx-post="/links"
+		hx-swap="outerHTML"
+		hx-include="#search"
+		hx-disabled-elt="find button[type=submit]"
+	>
+		<div class="form-field">
+			<label for="url">Url</label>
+			<div class="form-field__wrapper">
+				<input id="url" name="url" type="url" placeholder="Enter a url to shorten" autocomplete="off" required value={ v.URL }/>
+				<span class="form-field__required"></span>
+			</div>
+		</div>
+		<div class="form-field">
+			<label for="slug">Slug</label>
+			<div class="form-field__wrapper">
+				<input
+					id="slug"
+					name="slug"
+					type="text"
+					placeholder="Enter a custom slug"
+					autocomplete="off"
+					value={ v.Slug }
+					hx-get="/slug-preview"
+					hx-trigger="input changed delay:100ms"
+					hx-target="#slug-preview"
+					hx-swap="innerHTML"
+					hx-include="this"
+				/>
+			</div>
+		</div>
+		<div class="form-field form-field--checkbox">
+			<label for="isPrivate">Private</label>
+			<input id="isPrivate" name="isPrivate" type="checkbox" value="true" checked?={ v.IsPrivate }/>
+		</div>
+		<div id="slug-preview" class="form__slug-preview"></div>
+		@ErrorMessage(errMsg)
+		<button type="submit" class="btn btn--gradient btn--block">Create Link</button>
+	</form>
+}
+
+templ NotFoundPage() {
+	@Layout("Link not found | omareloui links") {
+		<div class="redirect">
+			<div class="pulse-circle pulse-circle--magenta"></div>
+			<div class="pulse-circle pulse-circle--purple"></div>
+			<div class="pulse-circle pulse-circle--cyan"></div>
+			<main class="redirect__main">
+				<div class="redirect__content">
+					<div class="redirect__logo">
+						@Logo("var(--blur-invert-surface0)")
+					</div>
+					<h1 class="redirect__text">Link not found</h1>
+					<a class="btn" href="/">Back to links</a>
+				</div>
+			</main>
+		</div>
+	}
+}
+
+type shortcut struct {
+	Keys []string
+	Desc string
+	// Authed is true for shortcuts that only work signed in.
+	Authed bool
+}
+
+type shortcutGroup struct {
+	Title string
+	Items []shortcut
+}
+
+var shortcutGroups = []shortcutGroup{
+	{"Move", []shortcut{
+		{[]string{"j", "k"}, "Next / previous link (count: 5j)", false},
+		{[]string{"h", "l"}, "Between a link's buttons", false},
+		{[]string{"gg", "G"}, "First / last link", false},
+		{[]string{"H", "M", "L"}, "Top / middle / bottom on screen", false},
+		{[]string{"zz"}, "Center the focused link", false},
+		{[]string{"Ctrl+e", "Ctrl+y"}, "Scroll a line", false},
+		{[]string{"Ctrl+d", "Ctrl+u"}, "Scroll half a page", false},
+		{[]string{"Ctrl+f", "Ctrl+b"}, "Scroll a page", false},
+	}},
+	{"Act", []shortcut{
+		{[]string{"Enter", "o"}, "Open the link", false},
+		{[]string{"yy"}, "Copy the short link", false},
+		{[]string{"i"}, "Link details (clicks, sources)", true},
+		{[]string{"dd", "Del"}, "Delete (5s to undo)", true},
+		{[]string{"u"}, "Undo delete", true},
+		{[]string{"n"}, "New link", true},
+		{[]string{"s"}, "Sign in", false},
+	}},
+	{"Search", []shortcut{
+		{[]string{"/"}, "Focus search", false},
+		{[]string{"Enter"}, "From search: go to the first result", false},
+		{[]string{"Esc"}, "Leave search / unfocus", false},
+		{[]string{"?"}, "This help", false},
+	}},
+}
+
+templ Shortcuts(authed bool) {
+	<div class="shortcuts">
+		for _, g := range shortcutGroups {
+			<section class="shortcuts__group">
+				<h4>{ g.Title }</h4>
+				<dl>
+					for _, sc := range g.Items {
+						if (!sc.Authed || authed) && !(sc.Desc == "Sign in" && authed) {
+							<div class="shortcuts__row">
+								<dt>
+									for i, k := range sc.Keys {
+										if i > 0 {
+											<span class="shortcuts__sep">/</span>
+										}
+										<kbd>{ k }</kbd>
+									}
+								</dt>
+								<dd>{ sc.Desc }</dd>
+							</div>
+						}
+					}
+				</dl>
+			</section>
+		}
+	</div>
+}
+
+// UndoToast offers to take back deletes while they wait out their delay (app.js fills it).
+templ UndoToast() {
+	<div class="undo-toast" id="undo-toast" role="status" hidden>
+		<span class="undo-toast__timer" aria-hidden="true">
+			<svg viewBox="0 0 32 32">
+				<circle cx="16" cy="16" r="14" class="undo-toast__track"></circle>
+				<circle cx="16" cy="16" r="14" pathLength="100" class="undo-toast__ring"></circle>
+			</svg>
+			<span class="undo-toast__left" data-undo-left>5</span>
+		</span>
+		<span class="undo-toast__text" data-undo-text></span>
+		<button type="button" class="undo-toast__undo" data-undo>Undo</button>
+		<button type="button" class="undo-toast__dismiss" data-undo-dismiss title="Delete now" aria-label="Delete now">
+			@IconX()
+		</button>
+	</div>
+}
