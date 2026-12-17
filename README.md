@@ -30,3 +30,7 @@ make css        # web/styles/*.scss -> web/static/css/app.css
 make hashkey    # bcrypt hash of an admin key, for HASHED_KEY
 docker build -t links .   # data volume at /data
 ```
+
+## Deployment
+
+Runs on the shared pantheon AWS host at `links.omareloui.com` and `l.omareloui.com`; pushing to `main` deploys. See [aws/README.md](aws/README.md).

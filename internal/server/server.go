@@ -25,6 +25,9 @@ type Server struct {
 	geo   *geo.Client
 	log   *slog.Logger
 
+	// Commit is the git commit the binary was built from, served by /health.
+	Commit string
+
 	// visits tracks in-flight background visit recordings so shutdown can wait for them.
 	visits sync.WaitGroup
 }
@@ -50,6 +53,11 @@ func (s *Server) Handler() (http.Handler, error) {
 	mux.HandleFunc("GET /api/redirect/{slug}", s.apiRedirect)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "Page not found: "+r.URL.Path)
+	})
+
+	// Health check (deploys and the pantheon status page): up, and which commit is served.
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "commit": s.Commit})
 	})
 
 	// UI.
@@ -148,7 +156,8 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
-		if strings.HasPrefix(r.URL.Path, "/static/") {
+		// Static files and the health checks (every 15s) would drown the rest.
+		if strings.HasPrefix(r.URL.Path, "/static/") || (r.URL.Path == "/health" && rec.status == http.StatusOK) {
 			return
 		}
 		s.log.Info("request", "method", r.Method, "path", r.URL.Path, "status", rec.status, "dur", time.Since(start))

@@ -23,6 +23,9 @@ import (
 	"github.com/omareloui/links/web/templates"
 )
 
+// commit is set at build time (-ldflags "-X main.commit=<sha>") and served by /health.
+var commit = "dev"
+
 func main() {
 	if err := run(); err != nil {
 		slog.Error("fatal", "err", err)
@@ -54,6 +57,7 @@ func run() error {
 	templates.AssetVersion = assetVersion()
 
 	srv := server.New(cfg, st, auth.New(cfg), geo.New(), log)
+	srv.Commit = commit
 	handler, err := srv.Handler()
 	if err != nil {
 		return err
@@ -69,7 +73,7 @@ func run() error {
 
 	errc := make(chan error, 1)
 	go func() {
-		log.Info("listening", "addr", cfg.Addr, "env", cfg.Env, "db", cfg.DBPath)
+		log.Info("listening", "addr", cfg.Addr, "env", cfg.Env, "commit", commit, "db", cfg.DBPath)
 		errc <- httpSrv.ListenAndServe()
 	}()
 

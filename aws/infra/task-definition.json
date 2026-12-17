@@ -1,0 +1,40 @@
+{
+  "family": "links-task",
+  "requiresCompatibilities": ["EC2"],
+  "networkMode": "host",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "arn:aws:iam::__ACCOUNT__:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "links-container",
+      "image": "__IMAGE__",
+      "essential": true,
+      "memoryReservation": 48,
+      "stopTimeout": 30,
+      "environment": [
+        { "name": "APP_ENV", "value": "production" },
+        { "name": "ADDR", "value": "127.0.0.1:3000" },
+        { "name": "DB_PATH", "value": "/app/data/links.db" },
+        { "name": "TOKEN_EXPIRES_IN", "value": "30d" },
+        { "name": "GOMEMLIMIT", "value": "40MiB" }
+      ],
+      "secrets": [
+        { "name": "HASHED_KEY", "valueFrom": "arn:aws:ssm:__REGION__:__ACCOUNT__:parameter/links/HASHED_KEY" },
+        { "name": "JWT_SECRET", "valueFrom": "arn:aws:ssm:__REGION__:__ACCOUNT__:parameter/links/JWT_SECRET" }
+      ],
+      "mountPoints": [{ "sourceVolume": "data", "containerPath": "/app/data" }],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/links",
+          "awslogs-region": "__REGION__",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ],
+  "volumes": [{ "name": "data", "host": { "sourcePath": "/srv/pantheon/links/data" } }]
+}

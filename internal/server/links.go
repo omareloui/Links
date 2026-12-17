@@ -18,6 +18,9 @@ const defaultSlugLength = 5
 
 var validSlug = regexp.MustCompile(`^[a-z0-9\-_]+$`)
 
+// reservedSlugs are paths routed elsewhere: a link with one of them could never be opened.
+var reservedSlugs = map[string]bool{"api": true, "static": true, "links": true, "health": true, "slug-preview": true}
+
 // httpError is an error with an HTTP status, mirroring h3's createError.
 type httpError struct {
 	Status  int
@@ -47,6 +50,9 @@ func (s *Server) createLink(ctx context.Context, in createInput) (store.Link, er
 	}
 	if !validSlug.MatchString(in.Slug) {
 		return store.Link{}, errStatus(http.StatusUnprocessableEntity, "Invalid slug. Use letters, numbers, dashes or underscores.")
+	}
+	if reservedSlugs[in.Slug] {
+		return store.Link{}, errStatus(http.StatusConflict, "This slug is taken, try another one.")
 	}
 
 	link, err := s.store.Create(ctx, store.Link{Slug: in.Slug, URL: in.URL, IsPrivate: in.IsPrivate})

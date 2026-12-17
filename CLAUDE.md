@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Personal URL shortener (links.omareloui.com). Single Go binary: stdlib `net/http`, templ components + htmx, SQLite (`modernc.org/sqlite`, no cgo). Single admin user, no user accounts. Also serves a small JSON API under `/api/*`.
+Personal URL shortener (links.omareloui.com, short domain l.omareloui.com). Single Go binary: stdlib `net/http`, templ components + htmx, SQLite (`modernc.org/sqlite`, no cgo). Single admin user, no user accounts. Also serves a small JSON API under `/api/*`.
 
 ## Commands
 
@@ -37,3 +37,7 @@ The templ CLI and the `github.com/a-h/templ` module version must match (pinned t
 - `web/templates/*.templ`: UI, dark only, terminal-flavored (JetBrains Mono, no gradients, one solid `--accent` purple; toasts are a manual `popover` re-raised by `raiseToasts()` so they show above open dialogs). Rows are `.row[data-list-row]`; clicking a row outside its controls follows its `[data-open]` slug anchor (also what `Enter`/`o` use). The search box (`#search`, name `q`) is included via `hx-include` in create requests so the refreshed `#links` list keeps the active filter. Deleting is client-side first (`deletes` in `app.js`, like tyche's): rows hide immediately, an undo toast counts down 5s (`u` or Undo takes them back), then one `POST /links/delete` (repeated `id`) sends the batch; pending deletes are flushed with `keepalive` on `pagehide`, and hidden rows are re-hidden after any htmx swap. A successful create returns a fresh form, an OOB `#links` swap, and the `HX-Trigger: link-created` event.
 - `web/static/js/app.js`: modals (native `<dialog>`), vim-like keyboard navigation over `[data-list-row]` rows (`j/k`, `h/l`, `gg/G`, `H/M/L`, counts, `yy`, `dd`, `u`, `i`, Ctrl scrolling; `?` lists them, the list lives in `shortcutGroups` in `index.templ`; ignored while typing or when a dialog is open), clipboard and toasts, htmx error toasts. A fixed status line (`#status`, hidden on touch/narrow screens) shows the mode (normal/search/insert), the focused link and its position, and pending counts/sequences; `renderStatus()` also fills the result count in the search bar. `theme.js` only swaps the favicon by system scheme.
 - `web/styles`: SCSS source. `variables.scss` holds the dark tokens, `components.scss` all component styles.
+
+## Deployment
+
+Shared pantheon ECS host (repo `omareloui/pantheon`; its Caddy routes both domains to `127.0.0.1:3000`). `aws/infra/` holds the task definition and `up.sh`; `.github/workflows/deploy.yml` deploys `main` and waits for `GET /health` (`{"status","commit"}`, commit from `-ldflags -X main.commit`) to serve the new commit. Data at `/srv/pantheon/links/data`, image runs as uid 1001. Secrets in SSM `/links/*`. Slugs that collide with routes are refused (`reservedSlugs` in `links.go`). Details: `aws/README.md`.

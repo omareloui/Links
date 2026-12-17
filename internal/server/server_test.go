@@ -81,6 +81,7 @@ func newFixture(t *testing.T) *fixture {
 	g := &geo.Client{BaseURL: geoSrv.URL, HTTP: geoSrv.Client()}
 
 	s := New(cfg, st, auth.New(cfg), g, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s.Commit = "test-sha"
 	h, err := s.Handler()
 	if err != nil {
 		t.Fatal(err)
@@ -323,4 +324,26 @@ func TestCrossSiteWritesAreBlocked(t *testing.T) {
 			t.Fatalf("redirect: status %d, want 302", res.StatusCode)
 		}
 	})
+}
+
+func TestHealthServesTheCommit(t *testing.T) {
+	f := newFixture(t)
+	res, body := f.do(t, "GET", "/health", false, nil)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	var h struct{ Status, Commit string }
+	if err := json.Unmarshal([]byte(body), &h); err != nil || h.Status != "ok" || h.Commit != "test-sha" {
+		t.Fatalf("body %q (err %v)", body, err)
+	}
+}
+
+func TestReservedSlugsAreRefused(t *testing.T) {
+	f := newFixture(t)
+	for _, slug := range []string{"health", "links", "Static", "api"} {
+		res, body := f.do(t, "POST", "/api/links", true, strings.NewReader(`{"url":"https://x.dev","slug":"`+slug+`"}`))
+		if res.StatusCode != http.StatusConflict {
+			t.Errorf("slug %q: status %d, body %s", slug, res.StatusCode, body)
+		}
+	}
 }
