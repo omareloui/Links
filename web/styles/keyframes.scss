@@ -1,64 +1,40 @@
-@keyframes gradient-background {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
   }
 }
 
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 hsl(var(--magenta-hsl) / 0.7);
-    transform: scale(0.95);
-  }
-  70% {
-    box-shadow: 0 0 0 8px hsl(var(--magenta-hsl) / 0);
-    transform: scale(1);
-  }
-  100% {
-    box-shadow: 0 0 0 0 hsl(var(--magenta-hsl) / 0);
-    transform: scale(0.95);
+@keyframes drawer-in {
+  from {
+    translate: 100% 0;
   }
 }
 
-@keyframes scroll-up {
-  0% {
-    translate: 0 0;
-  }
-  25% {
-    translate: 0 -3px;
-  }
-  50% {
-    translate: 0 0;
-  }
-  75% {
-    translate: 0 3px;
-  }
-  100% {
-    translate: 0 0;
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
   }
 }
 
-@keyframes dot-load {
-  0% {
-    box-shadow:
-      var(--second-dot-offset) 0 var(--transparent),
-      var(--third-dot-offset) 0 var(--transparent);
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
   }
+}
 
+@keyframes blink {
   50% {
-    box-shadow:
-      var(--second-dot-offset) 0 var(--text),
-      var(--third-dot-offset) 0 var(--transparent);
+    opacity: 0;
   }
+}
 
-  100% {
-    box-shadow:
-      var(--second-dot-offset) 0 var(--text),
-      var(--third-dot-offset) 0 var(--text);
+@keyframes undo-countdown {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100;
   }
 }

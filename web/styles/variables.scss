@@ -1,101 +1,33 @@
-@use "sass:list";
-@use "mixins.scss" as *;
-
-$colors-props: ();
-
-// Helpers {{{
-@mixin add-color($color-name, $light-value, $dark-value) {
-  --#{$color-name}-light: #{$light-value};
-  --#{$color-name}-dark: #{$dark-value};
-  $colors-props: list.append($colors-props, #{$color-name}) !global;
-}
-
-@mixin set-color-theme($theme: light) {
-  @each $style in $colors-props {
-    --#{$style}: var(--#{$style}-#{$theme});
-  }
-}
-// }}}
-
+// Dark-only design tokens.
 :root {
-  // Colors {{{
-  color-scheme: light;
+  color-scheme: dark;
 
-  --text-main-light: #f2f2f2;
-  --text-main-dark: #131313;
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --raised: #17171f;
+  --hover: #1c1c26;
+  --border: #24242e;
+  --border-strong: #34344a;
 
-  --transparent: #ffffff00;
+  --text: #e6e6ef;
+  --muted: #8a8a9a;
+  --dim: #55556a;
+  --danger: #ff4d6d;
+  --ok: #5af0b0;
 
   --cyan: #4adeff;
   --purple: #9656ff;
   --magenta: #ff31d2;
 
-  --cyan-opacified: #4adeff55;
-  --purple-opacified: #9656ff55;
-  --magenta-opacified: #ff31d255;
+  --accent: #8b5cf6;
 
-  --purple-hsl: 263deg 100% 67%;
-  --magenta-hsl: 313deg 100% 60%;
 
-  --gradient-primary: linear-gradient(245deg, var(--cyan) 17%, var(--purple) 50%, var(--magenta) 82%);
-
-  --gradient-primary-opacified: linear-gradient(
-    245deg,
-    var(--cyan-opacified) 17%,
-    var(--purple-opacified) 50%,
-    var(--magenta-opacified) 82%
-  );
-
-  --gradient-primary-animate: linear-gradient(
-    245deg,
-    var(--cyan) 16.65%,
-    var(--purple) 33.35%,
-    var(--magenta) 50%,
-    var(--purple) 66.65%,
-    var(--cyan) 100%
-  );
-
-  @include add-color(surface0, #f8f8f8, #1b1b1b);
-  @include add-color(surface1, #ffffff, #222222);
-  @include add-color(surface2, #e2e2e2, #343434);
-  @include add-color(overlay0, #d4d4d4, #747474);
-
-  @include add-color(boxshadow0, hsl(0deg 0% 10% / 0.3), hsl(0deg 0% 85% / 0.3));
-  @include add-color(boxshadow1, hsl(0deg 0% 30% / 0.1), hsl(0deg 0% 85% / 0.1));
-
-  @include add-color(blur-surface0, hsl(0deg 0% 97% / 0.8), hsl(0deg 0% 11% / 0.8));
-  @include add-color(blur-surface1, hsl(0deg 0% 97% / 0.7), hsl(0deg 0% 11% / 0.7));
-  @include add-color(blur-surface2, hsl(0deg 0% 97% / 0.6), hsl(0deg 0% 11% / 0.6));
-  @include add-color(blur-surface3, hsl(0deg 0% 97% / 0.5), hsl(0deg 0% 11% / 0.5));
-  @include add-color(blur-surface4, hsl(0deg 0% 70% / 0.4), hsl(0deg 0% 20% / 0.4));
-  @include add-color(blur-surface5, hsl(0deg 0% 5% / 0.2), hsl(0deg 0% 95% / 0.2));
-  @include add-color(blur-surface-none, hsl(0deg 0% 97% / 0), hsl(0deg 0% 11% / 0));
-
-  @include add-color(blur-invert-surface0, hsl(0deg 0% 11% / 0.8), hsl(0deg 0% 97% / 0.8));
-  @include add-color(blur-invert-surface3, hsl(0deg 0% 11% / 0.5), hsl(0deg 0% 97% / 0.5));
-  @include add-color(blur-invert-surface5, hsl(0deg 0% 11% / 0.2), hsl(0deg 0% 97% / 0.2));
-
-  @include add-color(highlight, #1b1b1b38, #f8f8f838);
-
-  @include add-color(text, var(--text-main-dark), var(--text-main-light));
-  @include add-color(subtext0, #595959, #cccccc);
-  @include add-color(subtext1, #848484, #8f8f8f);
-  @include add-color(shadow-text, #13131329, #e5e5e514);
-  @include add-color(text-invert, #f2f2f2, #131313);
-
-  @include add-color(important, #ff2222, #db0000);
-
-  @include set-color-theme(light);
-  // }}}
-
-  // Media Queries {{{
-  @include screens;
-  // }}}
-
-  --main-timing-function: cubic-bezier(0, 0.91, 0.41, 0.98);
-}
-
-:root[theme="dark"] {
-  color-scheme: dark;
-  @include set-color-theme(dark);
+  --font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --gutter: 16px;
+  --width: 960px;
+  --topbar-h: 56px;
+  --status-h: 28px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

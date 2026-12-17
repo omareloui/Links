@@ -9,10 +9,14 @@ import (
 templ Drawer() {
 	<dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
 		<div class="drawer__panel">
-			<button type="button" class="drawer__close" aria-label="Close" data-close-modal>
-				@IconX()
-			</button>
-			<div id="drawer-body" class="drawer__body"></div>
+			<div class="modal__bar">
+				<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+				<span class="modal__title">details</span>
+				<button type="button" class="modal__close" aria-label="Close" data-close-modal><kbd>esc</kbd></button>
+			</div>
+			<div id="drawer-body" class="drawer__body">
+				<p class="drawer__loading">loading…</p>
+			</div>
 		</div>
 	</dialog>
 }
@@ -20,28 +24,31 @@ templ Drawer() {
 templ VisitDetails(l store.Link, st VisitStats, visits []store.Visit) {
 	<header class="visits__header">
 		<h2 id="drawer-title" class="visits__slug">
-			<span>/{ l.Slug }</span>
+			<span><span class="row__slash">/</span>{ l.Slug }</span>
 			if l.IsPrivate {
-				<span class="visits__private">
+				<span class="badge">
 					@IconPrivate()
 					private
 				</span>
 			}
 		</h2>
-		<a class="visits__url" href={ templ.SafeURL(l.URL) } target="_blank" rel="noopener noreferrer">{ l.URL }</a>
-		<p class="visits__meta">Created <time datetime={ isoTime(l.CreatedAt) }>{ displayTime(l.CreatedAt) }</time></p>
+		<a class="visits__url" href={ templ.SafeURL(l.URL) } target="_blank" rel="noopener noreferrer">
+			<span>{ l.URL }</span>
+			@IconExternal()
+		</a>
+		<p class="visits__meta">created <time datetime={ isoTime(l.CreatedAt) }>{ displayTime(l.CreatedAt) }</time></p>
 	</header>
-	<dl class="visits__stats">
+	<dl class="stats">
 		<div class="stat">
-			<dt>Clicks</dt>
+			<dt>clicks</dt>
 			<dd>{ fmt.Sprint(st.Total) }</dd>
 		</div>
 		<div class="stat">
-			<dt>Unique IPs</dt>
+			<dt>unique ips</dt>
 			<dd>{ fmt.Sprint(st.UniqueIPs) }</dd>
 		</div>
 		<div class="stat">
-			<dt>Last click</dt>
+			<dt>last click</dt>
 			<dd class="stat__small">
 				if st.Total > 0 {
 					<time datetime={ isoTime(st.Last) } data-relative>{ displayTime(st.Last) }</time>
@@ -52,10 +59,10 @@ templ VisitDetails(l store.Link, st VisitStats, visits []store.Visit) {
 		</div>
 	</dl>
 	if st.Total == 0 {
-		<p class="visits__empty">No clicks yet.</p>
+		<p class="visits__empty">-- no clicks yet --</p>
 	} else {
 		<section class="visits__section">
-			<h3>Sources</h3>
+			<h3 class="section-title">sources</h3>
 			<ul class="sources">
 				for _, s := range st.Sources {
 					<li class="sources__row">
@@ -67,22 +74,18 @@ templ VisitDetails(l store.Link, st VisitStats, visits []store.Visit) {
 			</ul>
 		</section>
 		<section class="visits__section">
-			<h3>Clicks</h3>
+			<h3 class="section-title">clicks <span class="section-title__n">{ fmt.Sprint(st.Total) }</span></h3>
 			<ol class="visit-list">
 				for _, v := range visits {
 					<li class="visit">
-						<div class="visit__top">
-							<time datetime={ isoTime(v.At) }>{ displayTime(v.At) }</time>
-							<span class={ "visit__source", templ.KV("visit__source--direct", v.Source == "") }>{ sourceLabel(v.Source) }</span>
-						</div>
-						<div class="visit__bottom">
-							<code class="visit__ip">{ v.IP }</code>
-							if v.Location != nil {
-								<a class="visit__loc" href={ templ.SafeURL(mapURL(v.Location)) } target="_blank" rel="noopener noreferrer" title="Open in OpenStreetMap">{ coords(v.Location) }</a>
-							} else {
-								<span class="visit__loc visit__loc--unknown">unknown location</span>
-							}
-						</div>
+						<time class="visit__time" datetime={ isoTime(v.At) }>{ displayTime(v.At) }</time>
+						<span class={ "visit__source", templ.KV("visit__source--direct", v.Source == "") }>{ sourceLabel(v.Source) }</span>
+						<code class="visit__ip">{ v.IP }</code>
+						if v.Location != nil {
+							<a class="visit__loc" href={ templ.SafeURL(mapURL(v.Location)) } target="_blank" rel="noopener noreferrer" title="Open in OpenStreetMap">{ coords(v.Location) }</a>
+						} else {
+							<span class="visit__loc visit__loc--unknown">unknown</span>
+						}
 					</li>
 				}
 			</ol>

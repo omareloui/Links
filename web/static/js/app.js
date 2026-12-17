@@ -6,6 +6,16 @@
   const isAuthed = () => document.querySelector("main[data-authed]") !== null;
 
   // ---- Toasts ----
+  // The toast stack is a manual popover: <dialog>s render in the browser's top layer, above
+  // any z-index, so the stack is re-shown (moving it to the top of that layer) whenever a
+  // toast or dialog appears.
+  function raiseToasts() {
+    const el = document.querySelector(".toasts");
+    if (!el?.showPopover) return;
+    if (el.matches(":popover-open")) el.hidePopover();
+    el.showPopover();
+  }
+
   function toast(message, kind) {
     const host = document.getElementById("toaster");
     if (!host) return;
@@ -14,11 +24,14 @@
     el.setAttribute("role", kind === "error" ? "alert" : "status");
     el.textContent = message;
     host.appendChild(el);
+    raiseToasts();
     setTimeout(() => {
       el.classList.add("toast--leaving");
       setTimeout(() => el.remove(), 300);
     }, 3000);
   }
+
+  raiseToasts();
 
   // ---- Clipboard ----
   async function copy(text) {
@@ -53,6 +66,7 @@
     const dialog = document.getElementById("modal-" + name);
     if (!dialog || dialog.open) return false;
     dialog.showModal();
+    raiseToasts();
     const first = dialog.querySelector("input:not([type=hidden]):not([type=checkbox])");
     if (first) first.focus();
     return true;
@@ -62,8 +76,13 @@
   function openDrawer() {
     const drawer = document.getElementById("drawer");
     if (!drawer || drawer.open) return;
-    document.getElementById("drawer-body").replaceChildren();
+    const body = document.getElementById("drawer-body");
+    const loading = document.createElement("p");
+    loading.className = "drawer__loading";
+    loading.textContent = "loading…";
+    body.replaceChildren(loading);
     drawer.showModal();
+    raiseToasts();
   }
 
   function openDialog() {
@@ -86,9 +105,16 @@
 
     if (target.closest("[data-close-modal]")) return closeModal();
 
-    // Clicking a row (not one of its controls) focuses it for the keyboard.
+    // Clicking a row (not one of its controls) opens its link, like clicking the slug.
+    // Ctrl/Cmd/middle-style clicks open a new tab; a text selection is left alone.
     const row = target.closest("[data-list-row]");
-    if (row && !target.closest("a, button")) return row.focus({ preventScroll: true });
+    if (row && !target.closest("a, button")) {
+      if (String(window.getSelection() ?? "")) return;
+      const a = row.querySelector("[data-open]");
+      if (!a) return;
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return window.open(a.href, "_blank", "noopener");
+      return a.click();
+    }
 
     // Click on the backdrop (the <dialog> itself, outside its content) closes it.
     if (target instanceof HTMLDialogElement) return target.close();
@@ -227,7 +253,7 @@
       case "o":
         // Enter on a focused control is the control's own; only the row itself opens the link.
         if (seq === "Enter" && document.activeElement !== currentRow()) return false;
-        return rowAction(".text-details__slug");
+        return rowAction("[data-open]");
       case "yy":
         return rowAction("[data-copy]");
       case "i":
@@ -330,6 +356,48 @@
     listFocusIndex = -1;
   });
 
+  // ---- Status line + result count ----
+  //
+  // The bar at the bottom shows the mode, the focused link and its position, and a count or
+  // key sequence still waiting for its next key. The search box shows how many links match.
+  function renderStatus() {
+    const all = rows();
+    const countEl = document.querySelector("[data-link-count]");
+    if (countEl) countEl.textContent = all.length === 1 ? "1 link" : `${all.length} links`;
+
+    const bar = document.getElementById("status");
+    if (!bar) return;
+    const active = document.activeElement;
+    const mode = active?.id === "search" ? "search" : isTyping(active) ? "insert" : "normal";
+    const modeEl = bar.querySelector("[data-status-mode]");
+    modeEl.textContent = mode;
+    modeEl.dataset.mode = mode;
+
+    const row = currentRow();
+    const i = row ? all.indexOf(row) : -1;
+    bar.querySelector("[data-status-row]").textContent = row
+      ? `${row.dataset.label}  →  ${row.querySelector(".row__url")?.title ?? ""}`
+      : "";
+    bar.querySelector("[data-status-pos]").textContent = i >= 0 ? `${i + 1}/${all.length}` : `${all.length}`;
+
+    const now = Date.now();
+    const keys = (count && now - countAt < SEQ_MS ? String(count) : "") + (pending && now - pendingAt < SEQ_MS ? pending : "");
+    bar.querySelector("[data-status-keys]").textContent = keys;
+  }
+
+  let statusTimer = null;
+  // Runs after the navigation keydown handler (registered later), then once more when a
+  // waiting count or sequence expires.
+  document.addEventListener("keydown", () => {
+    renderStatus();
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(renderStatus, SEQ_MS + 20);
+  });
+  document.addEventListener("focusin", renderStatus);
+  document.addEventListener("focusout", () => setTimeout(renderStatus));
+  document.body.addEventListener("htmx:afterSettle", renderStatus);
+  renderStatus();
+
   // ---- Deletes with undo (modeled on tyche's makeListDeletes) ----
   //
   // Deleting hides the row at once and waits UNDO_MS before telling the server, so the
@@ -427,6 +495,7 @@
       el.querySelector("[data-undo-text]").textContent =
         n === 1 ? `Deleted “${this.pending[0].label}”` : `Deleted ${n} links`;
       el.hidden = false;
+      raiseToasts();
       // Restart the ring's countdown.
       const ring = el.querySelector(".undo-toast__ring");
       ring.style.animation = "none";
@@ -466,10 +535,11 @@
     if (none && !empty) {
       empty = document.createElement("p");
       empty.className = "list__empty";
-      empty.textContent = "No links found.";
+      empty.textContent = "no links found";
       list.appendChild(empty);
     }
     if (empty) empty.hidden = !none;
+    renderStatus();
   }
 
   document.addEventListener("click", e => {

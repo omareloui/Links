@@ -28,3 +28,16 @@ func TestNewVisitStats(t *testing.T) {
 		t.Fatalf("empty stats %+v", empty)
 	}
 }
+
+func TestDisplayURL(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://www.example.com/":      "example.com",
+		"http://example.com/a/b?c=1":    "example.com/a/b?c=1",
+		"https://github.com/omareloui/": "github.com/omareloui",
+		"ftp://host/x":                  "ftp://host/x",
+	} {
+		if got := displayURL(in); got != want {
+			t.Errorf("displayURL(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

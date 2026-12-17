@@ -3,6 +3,7 @@ package templates
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/omareloui/links/internal/store"
@@ -68,3 +69,16 @@ func mapURL(l *store.Location) string {
 func coords(l *store.Location) string { return fmt.Sprintf("%.2f, %.2f", l.Lat, l.Lng) }
 
 func barWidth(p int) string { return fmt.Sprintf("width: %d%%", max(p, 2)) }
+
+// displayURL shortens a destination for the list: no scheme, no "www.", no trailing slash.
+func displayURL(raw string) string {
+	s := raw
+	for _, p := range []string{"https://", "http://"} {
+		if strings.HasPrefix(s, p) {
+			s = s[len(p):]
+			break
+		}
+	}
+	s = strings.TrimPrefix(s, "www.")
+	return strings.TrimSuffix(s, "/")
+}

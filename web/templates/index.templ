@@ -7,76 +7,95 @@ import (
 
 templ IndexPage(authed bool, links []store.Link) {
 	@Layout("omareloui links") {
-		<main class="container index" data-authed?={ authed }>
+		<div class="sticky">
 			@Header(authed)
-			<input
-				id="search"
-				class="search"
-				type="search"
-				name="q"
-				placeholder="Type / to search, ? for shortcuts"
-				autocomplete="off"
-				aria-label="Search links"
-				hx-get="/links"
-				hx-trigger="input changed delay:150ms, search"
-				hx-target="#links"
-				hx-swap="outerHTML"
-			/>
+			<div class="cmd-wrap">
+				<div class="cmd">
+					<label for="search" class="cmd__prompt" aria-hidden="true">/</label>
+					<input
+						id="search"
+						class="cmd__input"
+						type="search"
+						name="q"
+						placeholder="search links"
+						autocomplete="off"
+						spellcheck="false"
+						aria-label="Search links"
+						hx-get="/links"
+						hx-trigger="input changed delay:150ms, search"
+						hx-target="#links"
+						hx-swap="outerHTML"
+					/>
+					<span class="cmd__count" data-link-count></span>
+					<kbd class="cmd__kbd">/</kbd>
+				</div>
+			</div>
+		</div>
+		<main class="page" data-authed?={ authed }>
 			@LinksList(authed, links)
-			if authed {
-				<button class="floating-button" type="button" aria-label="Create link" data-open-modal="create-link">
-					<span class="floating-button__content">
-						@IconCreateLink()
-					</span>
-				</button>
-			}
+			<p class="page__hint">
+				<kbd>j</kbd><kbd>k</kbd> move · <kbd>enter</kbd> open · <kbd>yy</kbd> copy · <kbd>?</kbd> all shortcuts
+			</p>
 		</main>
+		@StatusLine()
 		if authed {
-			@Modal("create-link", "Create a new link") {
+			@Modal("create-link", "new-link") {
 				@CreateLinkForm(CreateLinkValues{}, "")
 			}
 			@Drawer()
 		} else {
-			@Modal("sign", "Sign in") {
+			@Modal("sign", "sign-in") {
 				@SignForm("")
 			}
 		}
-		@Modal("shortcuts", "Keyboard shortcuts") {
+		@Modal("shortcuts", "shortcuts") {
 			@Shortcuts(authed)
 		}
-		if authed {
-			@UndoToast()
-		}
-		<div id="toaster" class="toaster" aria-live="polite"></div>
+		<div class="toasts" popover="manual">
+			if authed {
+				@UndoToast()
+			}
+			<div id="toaster" class="toaster" aria-live="polite"></div>
+		</div>
 	}
 }
 
 templ Header(authed bool) {
-	<header class="header">
-		<div class="header__brand">
-			@Logo("var(--text)")
-			<h1><a href="/">omareloui links</a></h1>
-		</div>
-		<div>
+	<header class="topbar">
+		<a href="/" class="brand" aria-label="omareloui links, home">
+			<span class="brand__logo">
+				@Logo("var(--text)")
+			</span>
+			<span class="brand__name"><span class="brand__user">omareloui</span><span class="brand__sep">/</span><span class="brand__app">links</span></span>
+		</a>
+		<nav class="topbar__actions">
 			if authed {
-				<button type="button" class="btn" hx-post="/auth/signout">Signout</button>
+				<button type="button" class="btn btn--primary" data-open-modal="create-link">
+					@IconPlus()
+					<span>new</span>
+					<kbd>n</kbd>
+				</button>
+				<button type="button" class="btn btn--ghost" hx-post="/auth/signout">sign out</button>
 			} else {
-				<button type="button" class="btn" data-open-modal="sign">Sign in</button>
+				<button type="button" class="btn btn--ghost" data-open-modal="sign">
+					<span>sign in</span>
+					<kbd>s</kbd>
+				</button>
 			}
-		</div>
+		</nav>
 	</header>
 }
 
 // LinksList renders the list container; it is swapped as a whole on search, create and delete.
 templ LinksList(authed bool, links []store.Link) {
-	<div id="links" class="list">
+	<div id="links" class="list" role="list">
 		@linkRows(authed, links)
 	</div>
 }
 
 // LinksListOOB is LinksList marked for an htmx out-of-band swap.
 templ LinksListOOB(authed bool, links []store.Link) {
-	<div id="links" class="list" hx-swap-oob="true">
+	<div id="links" class="list" role="list" hx-swap-oob="true">
 		@linkRows(authed, links)
 	</div>
 }
@@ -86,7 +105,7 @@ templ linkRows(authed bool, links []store.Link) {
 		@LinkRow(authed, l)
 	}
 	if len(links) == 0 {
-		<p class="list__empty">No links found.</p>
+		<p class="list__empty">no links found</p>
 	}
 }
 
@@ -103,9 +122,12 @@ func shortPath(l store.Link) string {
 	return "/" + l.Slug + "?s=links"
 }
 
+// LinkRow is one focusable list row. Clicking the row (outside its controls) opens the link;
+// [data-open] is the anchor app.js follows.
 templ LinkRow(authed bool, l store.Link) {
 	<div
-		class={ "link", templ.KV("link--full", authed) }
+		class={ "row", templ.KV("row--admin", authed) }
+		role="listitem"
 		tabindex="0"
 		data-list-row
 		if authed {
@@ -114,75 +136,85 @@ templ LinkRow(authed bool, l store.Link) {
 		data-label={ "/" + l.Slug }
 		aria-label={ "/" + l.Slug + " → " + l.URL }
 	>
-		<div class="link__left">
-			if authed {
-				<button
-					type="button"
-					class="link__counter"
-					title="View clicks"
-					aria-label={ fmt.Sprintf("%d clicks, view details", l.Clicks) }
-					data-open-drawer
-					{ drawerAttrs(l)... }
-				>{ fmt.Sprint(l.Clicks) }</button>
+		<a href={ templ.SafeURL(shortPath(l)) } class="row__slug" data-open tabindex="-1">
+			<span class="row__slash">/</span>{ l.Slug }
+			if authed && l.IsPrivate {
+				<span class="row__lock" title="Private">
+					@IconPrivate()
+				</span>
 			}
-			<div class="text-details">
-				if authed && l.IsPrivate {
-					<div class="text-details__private">
-						@IconPrivate()
-					</div>
-				}
-				<a href={ templ.SafeURL(shortPath(l)) } class="text-details__slug">/{ l.Slug }</a>
-				<span class="text-details__url" title={ l.URL }>{ l.URL }</span>
-			</div>
-		</div>
-		<div class="link__right">
-			<button type="button" class="action-btn" data-copy={ shortPath(l) } aria-label="Copy">
+		</a>
+		<span class="row__url" title={ l.URL }><span class="row__arrow" aria-hidden="true">→</span>{ displayURL(l.URL) }</span>
+		if authed {
+			<button
+				type="button"
+				class="row__clicks"
+				title="View clicks"
+				aria-label={ fmt.Sprintf("%d clicks, view details", l.Clicks) }
+				data-open-drawer
+				{ drawerAttrs(l)... }
+			>{ fmt.Sprint(l.Clicks) }</button>
+		}
+		<div class="row__actions">
+			<button type="button" class="icon-btn" data-copy={ shortPath(l) } aria-label="Copy short link" title="Copy (yy)">
 				@IconCopy()
-				<span class="action-btn__tip">Copy</span>
 			</button>
 			if authed {
-				<button type="button" class="action-btn" aria-label="Details" data-open-drawer data-details { drawerAttrs(l)... }>
+				<button type="button" class="icon-btn" aria-label="Details" title="Details (i)" data-open-drawer data-details { drawerAttrs(l)... }>
 					@IconStats()
-					<span class="action-btn__tip">Details</span>
 				</button>
-				<button type="button" class="action-btn" aria-label="Delete" data-delete>
+				<button type="button" class="icon-btn icon-btn--danger" aria-label="Delete" title="Delete (dd)" data-delete>
 					@IconDelete()
-					<span class="action-btn__tip">Delete</span>
 				</button>
 			}
 		</div>
 	</div>
 }
 
+// StatusLine is the vim-like bar at the bottom; app.js keeps it current.
+templ StatusLine() {
+	<footer class="status" id="status">
+		<span class="status__mode" data-status-mode>normal</span>
+		<span class="status__row" data-status-row></span>
+		<span class="status__spacer"></span>
+		<span class="status__keys" data-status-keys aria-hidden="true"></span>
+		<span class="status__pos" data-status-pos></span>
+		<button type="button" class="status__help" data-open-modal="shortcuts"><kbd>?</kbd> help</button>
+	</footer>
+}
+
 templ Modal(name, title string) {
-	<dialog class="modal" id={ "modal-" + name } data-modal={ name }>
+	<dialog class="modal" id={ "modal-" + name } data-modal={ name } aria-labelledby={ "modal-title-" + name }>
 		<div class="modal__content">
-			<button type="button" class="modal__close" aria-label="Close" data-close-modal>
-				@IconX()
-			</button>
-			<h3 class="modal__title"><span>{ title }</span></h3>
-			{ children... }
+			<div class="modal__bar">
+				<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+				<h3 class="modal__title" id={ "modal-title-" + name }>{ title }</h3>
+				<button type="button" class="modal__close" aria-label="Close" data-close-modal><kbd>esc</kbd></button>
+			</div>
+			<div class="modal__body">
+				{ children... }
+			</div>
 		</div>
 	</dialog>
 }
 
 templ ErrorMessage(msg string) {
 	if msg != "" {
-		<div class="error-message" role="alert">{ msg }</div>
+		<div class="form__error" role="alert"><span aria-hidden="true">✗ </span>{ msg }</div>
 	}
 }
 
 templ SignForm(errMsg string) {
 	<form class="form" hx-post="/auth/sign" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
-		<div class="form-field">
-			<label for="key">Key</label>
-			<div class="form-field__wrapper">
-				<input id="key" name="key" type="password" placeholder="Enter the key" required autofocus/>
-				<span class="form-field__required"></span>
+		<div class="field">
+			<label for="key" class="field__label">key</label>
+			<div class="field__control">
+				<span class="field__prompt" aria-hidden="true">›</span>
+				<input id="key" name="key" type="password" placeholder="admin key" required autofocus/>
 			</div>
 		</div>
 		@ErrorMessage(errMsg)
-		<button type="submit" class="btn btn--gradient btn--block">Sign</button>
+		<button type="submit" class="btn btn--primary btn--block">sign in <kbd>↵</kbd></button>
 	</form>
 }
 
@@ -194,28 +226,30 @@ type CreateLinkValues struct {
 
 templ CreateLinkForm(v CreateLinkValues, errMsg string) {
 	<form
-		class="form form--create"
+		class="form"
 		hx-post="/links"
 		hx-swap="outerHTML"
 		hx-include="#search"
 		hx-disabled-elt="find button[type=submit]"
 	>
-		<div class="form-field">
-			<label for="url">Url</label>
-			<div class="form-field__wrapper">
-				<input id="url" name="url" type="url" placeholder="Enter a url to shorten" autocomplete="off" required value={ v.URL }/>
-				<span class="form-field__required"></span>
+		<div class="field">
+			<label for="url" class="field__label">url</label>
+			<div class="field__control">
+				<span class="field__prompt" aria-hidden="true">›</span>
+				<input id="url" name="url" type="url" placeholder="https://…" autocomplete="off" spellcheck="false" required value={ v.URL }/>
 			</div>
 		</div>
-		<div class="form-field">
-			<label for="slug">Slug</label>
-			<div class="form-field__wrapper">
+		<div class="field">
+			<label for="slug" class="field__label">slug <span class="field__opt">optional</span></label>
+			<div class="field__control">
+				<span class="field__prompt" aria-hidden="true">/</span>
 				<input
 					id="slug"
 					name="slug"
 					type="text"
-					placeholder="Enter a custom slug"
+					placeholder="leave empty for a random one"
 					autocomplete="off"
+					spellcheck="false"
 					value={ v.Slug }
 					hx-get="/slug-preview"
 					hx-trigger="input changed delay:100ms"
@@ -224,33 +258,36 @@ templ CreateLinkForm(v CreateLinkValues, errMsg string) {
 					hx-include="this"
 				/>
 			</div>
+			<div class="field__preview"><span aria-hidden="true">→ </span><span id="slug-preview"></span></div>
 		</div>
-		<div class="form-field form-field--checkbox">
-			<label for="isPrivate">Private</label>
+		<label class="check">
 			<input id="isPrivate" name="isPrivate" type="checkbox" value="true" checked?={ v.IsPrivate }/>
-		</div>
-		<div id="slug-preview" class="form__slug-preview"></div>
+			<span class="check__box" aria-hidden="true"></span>
+			<span>private <span class="check__hint">only you see it in the list</span></span>
+		</label>
 		@ErrorMessage(errMsg)
-		<button type="submit" class="btn btn--gradient btn--block">Create Link</button>
+		<button type="submit" class="btn btn--primary btn--block">create link <kbd>↵</kbd></button>
 	</form>
 }
 
-templ NotFoundPage() {
+templ NotFoundPage(slug string) {
 	@Layout("Link not found | omareloui links") {
-		<div class="redirect">
-			<div class="pulse-circle pulse-circle--magenta"></div>
-			<div class="pulse-circle pulse-circle--purple"></div>
-			<div class="pulse-circle pulse-circle--cyan"></div>
-			<main class="redirect__main">
-				<div class="redirect__content">
-					<div class="redirect__logo">
-						@Logo("var(--blur-invert-surface0)")
-					</div>
-					<h1 class="redirect__text">Link not found</h1>
-					<a class="btn" href="/">Back to links</a>
+		<main class="nf">
+			<div class="term">
+				<div class="term__bar">
+					<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+					<span>links.omareloui.com</span>
 				</div>
-			</main>
-		</div>
+				<div class="term__body">
+					<p><span class="term__prompt">$</span> open /{ slug }</p>
+					<p><span class="term__err">error:</span> no link at /{ slug }</p>
+					<h1 class="term__title">404 · link not found</h1>
+					<p class="term__muted">It may have been removed, or the address has a typo.</p>
+					<p><span class="term__prompt">$</span> <span class="term__cursor" aria-hidden="true"></span></p>
+				</div>
+				<a class="btn btn--primary" href="/">← browse all links</a>
+			</div>
+		</main>
 	}
 }
 
@@ -332,7 +369,7 @@ templ UndoToast() {
 			<span class="undo-toast__left" data-undo-left>5</span>
 		</span>
 		<span class="undo-toast__text" data-undo-text></span>
-		<button type="button" class="undo-toast__undo" data-undo>Undo</button>
+		<button type="button" class="undo-toast__undo" data-undo>undo <kbd>u</kbd></button>
 		<button type="button" class="undo-toast__dismiss" data-undo-dismiss title="Delete now" aria-label="Delete now">
 			@IconX()
 		</button>

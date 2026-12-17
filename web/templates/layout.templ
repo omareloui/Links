@@ -11,12 +11,12 @@ const description = "A links shortener for links associated to or used by Omar E
 
 templ Layout(title string) {
 	<!DOCTYPE html>
-	<html lang="en" theme="dark">
+	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ title }</title>
-			<meta name="theme-color" content="#1b1b1b"/>
+			<meta name="theme-color" content="#0a0a0f"/>
 			<meta name="description" content={ description }/>
 			<meta property="og:title" content="omareloui links"/>
 			<meta property="og:description" content={ description }/>
@@ -37,7 +37,7 @@ templ Layout(title string) {
 			<link rel="icon" href="/static/images/favicon-dark.svg" type="image/svg+xml"/>
 			<link rel="preconnect" href="https://fonts.googleapis.com"/>
 			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,700;1,400&display=swap"/>
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"/>
 			<link rel="stylesheet" href={ asset("css/app.css") }/>
 			<script src={ asset("js/theme.js") }></script>
 			<script src={ asset("js/htmx.min.js") } defer></script>

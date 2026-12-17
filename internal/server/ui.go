@@ -52,7 +52,7 @@ func (s *Server) pageSlug(w http.ResponseWriter, r *http.Request) {
 	link, err := s.visit(r, r.PathValue("slug"))
 	var he *httpError
 	if errors.As(err, &he) && he.Status == http.StatusNotFound {
-		s.render(w, r, http.StatusNotFound, templates.NotFoundPage())
+		s.render(w, r, http.StatusNotFound, templates.NotFoundPage(r.PathValue("slug")))
 		return
 	}
 	if err != nil {
