@@ -41,7 +41,7 @@ type Visit struct {
 }
 
 type Link struct {
-	ID        int64     `json:"_id"`
+	ID        int64     `json:"id"`
 	Slug      string    `json:"slug"`
 	URL       string    `json:"url"`
 	IsPrivate bool      `json:"isPrivate"`
@@ -301,20 +301,6 @@ func formatTime(t time.Time) string { return t.UTC().Format(timeLayout) }
 func parseTime(s string) time.Time {
 	t, _ := time.Parse(timeLayout, s)
 	return t
-}
-
-// MarshalJSON keeps the GeoJSON shape the Mongo-backed API returned.
-func (l Location) MarshalJSON() ([]byte, error) {
-	return []byte(fmt.Sprintf(`{"type":"Point","coordinates":[%v,%v]}`, l.Lng, l.Lat)), nil
-}
-
-// SetUpdatedAt overrides a link's updated_at (used by the Mongo importer).
-func (s *Store) SetUpdatedAt(ctx context.Context, id int64, t time.Time) error {
-	if t.IsZero() {
-		return nil
-	}
-	_, err := s.db.ExecContext(ctx, `UPDATE links SET updated_at = ? WHERE id = ?`, formatTime(t), id)
-	return err
 }
 
 // GetByID looks up a link by id.

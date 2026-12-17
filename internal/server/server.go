@@ -38,7 +38,7 @@ func New(cfg config.Config, st *store.Store, a *auth.Auth, g *geo.Client, log *s
 func (s *Server) Handler() (http.Handler, error) {
 	mux := http.NewServeMux()
 
-	// JSON API (kept compatible with the original Nitro routes).
+	// JSON API.
 	mux.HandleFunc("POST /api/auth/sign", s.apiSign)
 	mux.HandleFunc("GET /api/auth/is-authed", s.apiIsAuthed)
 	mux.HandleFunc("GET /api/auth/refresh-token", s.apiRefreshToken)

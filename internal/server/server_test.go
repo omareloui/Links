@@ -186,7 +186,7 @@ func TestSignedOutSeesNoVisitData(t *testing.T) {
 
 	t.Run("forged cookie is ignored", func(t *testing.T) {
 		req, _ := http.NewRequest("GET", f.srv.URL+visitsPath, nil)
-		req.AddCookie(&http.Cookie{Name: config.AccessTokenName, Value: "Bearer not-a-real-jwt"})
+		req.AddCookie(&http.Cookie{Name: config.AccessTokenName, Value: "not-a-real-jwt"})
 		res, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)

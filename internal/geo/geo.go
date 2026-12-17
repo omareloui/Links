@@ -25,8 +25,8 @@ func New() *Client {
 	return &Client{BaseURL: "https://ipapi.co", HTTP: &http.Client{Timeout: 5 * time.Second}}
 }
 
-// Lookup returns the location of ip. Loopback addresses look up the server's own IP,
-// matching the original behavior. Any failure returns an error; callers treat it as "unknown".
+// Lookup returns the location of ip. Loopback addresses look up the server's own public IP.
+// Any failure returns an error; callers treat it as "unknown".
 func (c *Client) Lookup(ctx context.Context, ip string) (*Result, error) {
 	if ip == "::1" || ip == "127.0.0.1" {
 		ip = ""

@@ -58,7 +58,7 @@ func TestStoreLifecycle(t *testing.T) {
 		t.Fatalf("visits not loaded: %+v", all[1])
 	}
 	b, _ := json.Marshal(all[1].Visits[0])
-	if !strings.Contains(string(b), `"coordinates":[2,1]`) {
+	if !strings.Contains(string(b), `"location":{"lat":1,"lng":2}`) {
 		t.Fatalf("unexpected location json: %s", b)
 	}
 

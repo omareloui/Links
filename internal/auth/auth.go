@@ -4,8 +4,6 @@ package auth
 import (
 	"context"
 	"net/http"
-	"net/url"
-	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -60,7 +58,7 @@ func (a *Auth) SetCookie(w http.ResponseWriter) (string, error) {
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     config.AccessTokenName,
-		Value:    "Bearer " + token,
+		Value:    token,
 		Path:     "/",
 		MaxAge:   int(a.expiresIn / time.Second),
 		HttpOnly: true,
@@ -86,15 +84,8 @@ func (a *Auth) ClearCookie(w http.ResponseWriter) {
 func (a *Auth) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		authed := false
-		if c, err := r.Cookie(config.AccessTokenName); err == nil {
-			// Cookies set by the old Node server were URL-encoded ("Bearer%20<jwt>").
-			value := c.Value
-			if v, err := url.PathUnescape(value); err == nil {
-				value = v
-			}
-			if token, ok := strings.CutPrefix(value, "Bearer "); ok {
-				authed = a.verify(token)
-			}
+		if c, err := r.Cookie(config.AccessTokenName); err == nil && c.Value != "" {
+			authed = a.verify(c.Value)
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, authed)))
 	})

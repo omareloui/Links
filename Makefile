@@ -1,6 +1,6 @@
 SASS ?= npx --yes sass@1.83.0
 
-.PHONY: generate css build run dev test vet
+.PHONY: generate css build run dev test vet hashkey
 
 generate:
 	templ generate
@@ -25,3 +25,7 @@ test:
 
 vet:
 	go vet ./...
+
+# Prints the bcrypt hash of an admin key for HASHED_KEY.
+hashkey:
+	@go run ./cmd/hashkey

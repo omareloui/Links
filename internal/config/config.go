@@ -1,5 +1,5 @@
-// Package config loads and validates environment configuration. Like the original zod
-// schema, it fails fast when required variables are missing.
+// Package config loads and validates environment configuration. It fails fast when required
+// variables are missing.
 package config
 
 import (
@@ -41,7 +41,7 @@ func Load() (Config, error) {
 		return v
 	}
 
-	env := getenv("APP_ENV", getenv("NODE_ENV", "development"))
+	env := getenv("APP_ENV", "development")
 	if env != "production" && env != "development" {
 		errs = append(errs, fmt.Errorf("APP_ENV must be production or development, got %q", env))
 	}

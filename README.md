@@ -11,11 +11,13 @@ Personal URL shortener behind links.omareloui.com. It is a single Go binary: [te
 ## Setup
 
 ```bash
-cp .env.example .env   # fill in HASHED_KEY and JWT_SECRET
-make dev               # http://localhost:3000 (live reload proxy on :7331)
+cp .env.example .env
+make hashkey              # prompts for the admin key; put the output in HASHED_KEY
+openssl rand -hex 32      # put the output in JWT_SECRET
+make dev                  # http://localhost:3000 (live reload proxy on :7331)
 ```
 
-`HASHED_KEY` is the bcrypt hash of the admin key. Hashes created by the old Node version still work.
+The database is created and migrated on first start at `DB_PATH`.
 
 ## Commands
 
@@ -25,12 +27,6 @@ make build      # bin/links (static, CGO disabled)
 make run        # build and run with .env
 make test       # go test ./...
 make css        # web/styles/*.scss -> web/static/css/app.css
+make hashkey    # bcrypt hash of an admin key, for HASHED_KEY
 docker build -t links .   # data volume at /data
-```
-
-## Migrating from MongoDB
-
-```bash
-mongoexport --uri "$DB_URI" --collection links --jsonArray -o links.json
-DB_PATH=./data/links.db go run ./cmd/import-mongo links.json
 ```

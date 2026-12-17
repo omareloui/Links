@@ -161,7 +161,6 @@ func (s *Server) apiVisit(w http.ResponseWriter, r *http.Request) {
 		s.writeErr(w, r, err)
 		return
 	}
-	// The original handler returned the bare URL string; h3 sent it as text/html.
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Write([]byte(link.URL))
 }
